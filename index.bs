@@ -9338,8 +9338,10 @@ a reference to the same object that the IDL value represents.
     1.  Let |length| be |bufferSource|'s [=BufferSource/byte length=].
     1.  If |length| is 0, then return the empty [=byte sequence=].
 
-        <p class="note">This covers |bufferSource| being [=BufferSource/detached=] or
-        [=ArrayBufferView/out of bounds=], as its [=BufferSource/byte length=] is 0 in both cases.
+        <p class="note">This covers |bufferSource| being [=BufferSource/detached=] or, for a
+        [=buffer view type=] instance, [=ArrayBufferView/out of bounds=], as its
+        [=BufferSource/byte length=] is 0 in both cases. Returning early here is what makes the
+        assertion below that the buffer is not [=BufferSource/detached=] hold.
     1.  Let |arrayBuffer| be |bufferSource|.
     1.  Let |offset| be 0.
     1.  If |bufferSource| is a [=buffer view type=] instance:
@@ -9423,9 +9425,10 @@ a reference to the same object that the IDL value represents.
         |bufferSource| to a JavaScript value.
     1.  Let |jsBuffer| be |jsBufferView|.\[[ViewedArrayBuffer]].
     1.  If [$IsSharedArrayBuffer$](|jsBuffer|) is false, then return the result of
-        [=converted to an IDL value|converting=] |jsBuffer| to an IDL value of type {{ArrayBuffer}}.
+        [=converted to an IDL value|converting=] |jsBuffer| to an IDL value of type
+        <code>[{{AllowResizable}}] {{ArrayBuffer}}</code>.
     1.  Return the result of [=converted to an IDL value|converting=] |jsBuffer| to an IDL value of
-        type {{SharedArrayBuffer}}.
+        type <code>[{{AllowResizable}}] {{SharedArrayBuffer}}</code>.
 </div>
 
 <div algorithm="ArrayBuffer/write">
@@ -9527,7 +9530,7 @@ a reference to the same object that the IDL value represents.
     1.  Let |jsTransferred| be [=?=] [$ArrayBufferCopyAndDetach$](|jsArrayBuffer|,
         <emu-val>undefined</emu-val>, |resizability|).
     1.  Return the result of [=converted to an IDL value|converting=] |jsTransferred| to an IDL
-        value of type {{ArrayBuffer}}.
+        value of type <code>[{{AllowResizable}}] {{ArrayBuffer}}</code>.
 
     <div class="note" id="note-ArrayBuffer-transfer-exceptions">
         This will throw an exception under any of the following circumstances:
@@ -9536,12 +9539,7 @@ a reference to the same object that the IDL value represents.
             <a href="#note-ArrayBuffer-detach-exceptions">explained in that algorithm's
             definition</a>;
         *   |arrayBuffer| is already [=BufferSource/detached=];
-        *   Sufficient memory cannot be allocated in the [=current realm=], which is the [=realm=]
-            in which the new {{ArrayBuffer}} is allocated. Generally this will only be the case if
-            the [=current realm=] is in a different [=agent cluster=] than the one in which
-            |arrayBuffer| was allocated. If they are in the same [=agent cluster=], then
-            implementations will just change the backing pointers to get the same observable
-            results with better performance and no allocations.
+        *   Sufficient memory cannot be allocated for the new {{ArrayBuffer}}.
     </div>
 </div>
 
