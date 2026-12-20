@@ -6827,14 +6827,15 @@ There is no way to represent a constant observable array value in IDL.
     <code>Array</code> instance:
 
     <pre highlight="js">
-        const normalArray = [];
+        const employee = new Employee("A");
+        building.employees.push(employee);
 
-        // If building.employees were defined as an indexed property getter interface: normalArray
-        // would contains a single item, building.employees.
-        //
-        // For observable arrays (and frozen arrays): normalArray contains all of the items inside
-        // of building.employees.
-        normalArray.concat(building.employees);
+        // concat() spreads the elements of observable arrays and frozen arrays.
+        // If building.employees implemented an interface with an indexed property getter
+        // instead, concat() would include building.employees as a single element.
+        const normalArray = [].concat(building.employees);
+        console.assert(normalArray.length === 1);
+        console.assert(normalArray[0] === employee);
 
         // names is a JavaScript Array.
         const names = building.employees.map(employee => employee.name);
@@ -6845,8 +6846,6 @@ There is no way to represent a constant observable array value in IDL.
         console.assert(building.employees.constructor === Array);
 
         // Even is treated as an array by JSON.stringify! (Note the outer []s.)
-        const employee = new Employee("A");
-        building.employees.push(employee);
         console.assert(JSON.stringify(building.employees) === JSON.stringify([employee]));
     </pre>
 </div>
