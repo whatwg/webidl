@@ -8454,27 +8454,27 @@ an [=async iterator=]. The [=async iterator=] can be asynchronously iterated ove
 
 <div algorithm="concatN">
 
-    The <code>concatN(|sequence|, |maxN|)</code> method steps are:
+    The <code>concatN(|strings|, |maxN|)</code> method steps are:
 
     1.  Let |promise| be [=a new promise=].
     1.  Let |result| be the empty string.
     1.  Let |n| be 0.
-    1.  Let |iterator| be the result of <a lt="open an async sequence">opening</a> |sequence|.
+    1.  Let |iterator| be the result of <a lt="open an async sequence">opening</a> |strings|.
     1.  Let |step| be a sequence of steps that will be used to process the async sequence:
+        1.  If |n| is |maxN|, then:
+            1.  Let |finish| be the result of <a lt="close an async iterator">closing</a>
+                |iterator| with reason {{undefined}}.
+            1.  [=React=] to |finish|:
+                -   If |finish| was fulfilled, [=resolve=] |promise| with |result|.
+                -   If |finish| was rejected with reason |r|, [=reject=] |promise| with |r|.
+            1.  Return.
         1.  Let |next| be the result of <a lt="get an async iterator next value">getting the next value</a> of |iterator|.
         1.  [=React=] to |next|:
             -   If |next| was fulfilled with value |v|:
-                1.  If |v| is [=end of iteration=], [=resolve=] |promise| with |result|.
+                1.  If |v| is [=end of iteration=], [=resolve=] |promise| with |result| and return.
                 1.  Set |result| to the result of concatenating |result| and |v|.
                 1.  Set |n| to |n| + 1.
-                1.  If |n| is |maxN|, then:
-                    1.  Let |finish| be the result of <a lt="close an async iterator">closing</a>
-                        |iterator| with reason {{undefined}}.
-                    1.  [=React=] to |finish|:
-                        -   If |finish| was fulfilled, [=resolve=] |promise| with |result|.
-                        -   If |finish| was rejected with reason |r|, [=reject=] |promise| with |r|.
-                1.  Otherwise:
-                    1.  Call |step|.
+                1.  Call |step|.
             -   If |next| was rejected with reason |r|, [=reject=] |promise| with |r|.
     1.  Call |step|.
     1.  Return |promise|.
