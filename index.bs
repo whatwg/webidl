@@ -2,8 +2,7 @@
 Group: WHATWG
 H1: Web IDL
 Shortname: webidl
-Text Macro: TWITTER webidl
-Text Macro: LATESTRD 2026-03
+Text Macro: LATESTRD 2026-09
 Abstract: This standard defines an interface definition language, Web IDL, that can be used to describe interfaces that
 Abstract: are intended to be implemented in web browsers.
 Translation: ja https://triple-underscore.github.io/WebIDL-ja.html
@@ -2329,6 +2328,7 @@ The <dfn id="dfn-json-types" export lt="JSON type">JSON types</dfn> are:
 *   [=numeric types=],
 *   {{boolean}},
 *   [=string types=],
+*   [=enumeration types=],
 *   [=nullable types=] whose [=nullable types/inner type=] is a [=JSON type=],
 *   [=annotated types=] whose [=annotated types/inner type=] is a [=JSON type=],
 *   [=union types=] whose [=member types=] are [=JSON types=],
@@ -2893,7 +2893,7 @@ The following requirements apply to the definitions of indexed property getters 
         var map = getOrderedMap();
         var x, y;
 
-        x = map[0];       // If map.length &gt; 0, then this is equivalent to:
+        x = map[0];       // If map.size &gt; 0, then this is equivalent to:
                           //
                           //   x = map.getByIndex(0)
                           //
@@ -3216,7 +3216,7 @@ the same operation or constructor.
 
         Note: So <code>undefined f(long x, long... y);</code> is considered to be declared to take two arguments.
     1.  Let |max| be <a abstract-op>max</a>(|maxarg|, |N|).
-    1.  [=set/For each=] operation or extended attribute |X| in |F|:
+    1.  [=set/For each=] operation or [=extended attribute=] |X| in |F|:
         1.  Let |arguments| be the [=list=] of arguments |X| is declared to take.
         1.  Let |n| be the [=list/size=] of |arguments|.
         1.  Let |types| be a [=type list=].
@@ -3560,7 +3560,7 @@ the following algorithm returns <i>true</i>.
             overloading</a> below. Please also note <a href="#limit-bigint-numeric-unions">the
             advice about using unions of these types</a>.
         1.  A [=callback function=] that does not have
-            [{{LegacyTreatNonObjectAsNull}}] extended attribute is
+            [{{LegacyTreatNonObjectAsNull}}] [=extended attribute=] is
             distinguishable from a type in the dictionary-like category.
             <div class="note">
               For example, when converting an ECMAScript value to [=union
@@ -4249,8 +4249,8 @@ or [=regular operations=] with these names.
             1.  Resolve |promise| with [=end of iteration=].
         1.  Otherwise:
             1.  Let |session| be the <code class="idl">Session</code> object corresponding to |key|.
-            1.  Resolve |promise| with (|username|, |session|).
-            1.  Set |iterator|'s [=SessionManager async iterator/current state=] to |username|.
+            1.  Resolve |promise| with (|key|, |session|).
+            1.  Set |iterator|'s [=SessionManager async iterator/current state=] to |key|.
         1.  Return |promise|.
 
     </blockquote>
@@ -4806,6 +4806,9 @@ dictionary definition (including any partial dictionary definitions) are
 ordered lexicographically by the Unicode codepoints that comprise their
 identifiers.
 
+The [=map/entries=] of a dictionary value are always in the order of their corresponding
+[=dictionary members=], regardless of the order in which they were [=map/set=].
+
 <div class="note">
 
     For example, with the following definitions:
@@ -4868,6 +4871,12 @@ identifiers.
     the value for c will be 1 and the value for d will be 2.
 
 </div>
+
+<p class="note">
+    As a result, two dictionary values whose [=map/entries=] have the same [=map/keys=] and
+    [=/equal=] [=map/values=] are [=/equal=], regardless of the order in which those entries were
+    [=map/set=].
+</p>
 
 The identifier of a dictionary member must not be
 the same as that of another dictionary member defined on the dictionary or
@@ -4983,11 +4992,12 @@ following types:
 *   <dfn exception>TypeError</dfn>
 *   <dfn exception>URIError</dfn>
 
-These correspond to all of the JavaScript [=ECMAScript/error objects=] (apart from
-<l spec=ecmascript>{{SyntaxError}}</l> and <l spec=ecmascript>{{Error}}</l>, which are deliberately
-omitted as they are reserved for use by the JavaScript parser and by authors, respectively). The
-meaning of each [=simple exception=] matches its corresponding error object in the JavaScript
-specification.
+These correspond to all of the JavaScript [=ECMAScript/error objects=] except for
+<l spec=ecmascript>{{AggregateError}}</l> and <l spec=ecmascript>{{SuppressedError}}</l>,
+which are designed only to wrap other errors; <l spec=ecmascript>{{SyntaxError}}</l>, which is
+reserved for use by the JavaScript parser; and <l spec=ecmascript>{{Error}}</l>, which is reserved
+for use by authors. The meaning of each [=simple exception=] matches its corresponding error object
+in the JavaScript specification.
 
 The second kind of exception is a {{DOMException}}, which provides further
 programmatically-introspectable detail on the error that occurred by giving a [=DOMException/name=].
@@ -5664,7 +5674,7 @@ allows authors to register callbacks by providing objects that implement the
 <h3 id="idl-types">Types</h3>
 
 This section lists the types supported by Web IDL,
-the set of values or [[Infra|Infra]] type
+the set of values or [[INFRA|Infra]] type
 corresponding to each type, and how [=constants=]
 of that type are represented.
 
@@ -6201,6 +6211,9 @@ The [=nullable types/inner type=] must not be:
 Note: Although dictionary types can in general be nullable,
 they cannot when used as the type of an operation argument or a dictionary member.
 
+For any type or category of types |X|, a <dfn export>potentially nullable</dfn> |X| is either an
+|X| or a [=nullable type=] whose [=nullable types/inner type=] is an |X|.
+
 Nullable type constant values in IDL are represented in the same way that
 constant values of their [=nullable types/inner type=]
 would be represented, or with the <emu-t>null</emu-t> token.
@@ -6316,7 +6329,7 @@ Records must not be used as the type of an [=attribute=] or
 [=constant=].
 
 Any [=ordered map=] can be implicitly treated as a <code>record&lt;|K|, |V|&gt;</code>, as long as
-it contains only [=map/entries=] whose [=map/keys=] are all of of type |K| and whose [=map/values=]
+it contains only [=map/entries=] whose [=map/keys=] are all of type |K| and whose [=map/values=]
 are all of type |V|.
 
 
@@ -6326,7 +6339,7 @@ A <dfn id="dfn-promise-type" export>promise type</dfn> is a parameterized type
 whose values are references to objects that “is used as a place holder
 for the eventual results of a deferred (and possibly asynchronous) computation
 result of an asynchronous operation”.
-See <a href="https://tc39.github.io/ecma262/#sec-promise-objects">section 25.4</a>
+See <a href="https://tc39.es/ecma262/#sec-promise-objects">Promise Objects</a>
 of the JavaScript specification for details on the semantics of promise objects.
 
 Promise types are non-nullable, but |T| may be nullable.
@@ -6489,7 +6502,7 @@ The following extended attributes are <dfn for="extended attributes">applicable 
     an IDL type |type| are determined as follows:
 
     1.  Let |extended attributes| be a new empty [=ordered set|set=].
-    1.  If |type| appears as part of a
+    1.  If |type| is the <emu-nt><a href="#prod-Type">Type</a></emu-nt> directly within a
         <emu-nt><a href="#prod-TypeWithExtendedAttributes">TypeWithExtendedAttributes</a></emu-nt>
         production, [=set/append=] each of the [=extended attributes=] present in the production's
         <emu-nt><a href="#prod-ExtendedAttributeList">ExtendedAttributeList</a></emu-nt> to
@@ -6522,11 +6535,22 @@ The following extended attributes are <dfn for="extended attributes">applicable 
                 };
             </pre>
         </div>
-    1.  If |type| appears as part of a <emu-nt><a href="#prod-Type">Type</a></emu-nt> production
-        directly within an <emu-nt><a href="#prod-Argument">Argument</a></emu-nt> production,
-        [=set/append=] to |extended attributes| all of the [=extended attributes=] present in the
-        production's
-        <emu-nt><a href="#prod-ExtendedAttributeList">ExtendedAttributeList</a></emu-nt> that are
+    1.  If |type| is the [=nullable types/inner type=] of a [=nullable type=] |N|, [=set/append=]
+        each of the [=extended attributes associated with=] |N| to |extended attributes|.
+
+        <div class="example" id="example-extended-attribute-association-nullable">
+            <pre class="idl">
+                [Exposed=Window]
+                interface I {
+                    attribute [XAttr] long? attrib;
+                };
+            </pre>
+        </div>
+    1.  If |type| is the type of an argument |A| that is not declared with the
+        <emu-t>optional</emu-t> keyword, [=set/append=] to |extended attributes| all of the
+        [=extended attributes=] present in the
+        <emu-nt><a href="#prod-ExtendedAttributeList">ExtendedAttributeList</a></emu-nt> of |A|'s
+        <emu-nt><a href="#prod-Argument">Argument</a></emu-nt> production that are
         [=applicable to types=].
 
         <div class="example" id="example-3f984a52">
@@ -6541,11 +6565,11 @@ The following extended attributes are <dfn for="extended attributes">applicable 
             [=applicable to types=]; otherwise [<code>XAttr</code>] applies to the argument, and not
             the argument's type.
         </div>
-    1.  If |type| appears as part of a <emu-nt><a href="#prod-Type">Type</a></emu-nt> production
-        directly within a <emu-nt><a href="#prod-DictionaryMember">DictionaryMember</a></emu-nt>
-        production, [=set/append=] to |extended attributes| all of the [=extended attributes=]
-        present in the production's
-        <emu-nt><a href="#prod-ExtendedAttributeList">ExtendedAttributeList</a></emu-nt> that are
+    1.  If |type| is the type of a [=dictionary member=] |M| that is not
+        [=dictionary member/required=], [=set/append=] to |extended attributes| all of the
+        [=extended attributes=] present in the
+        <emu-nt><a href="#prod-ExtendedAttributeList">ExtendedAttributeList</a></emu-nt> of |M|'s
+        <emu-nt><a href="#prod-DictionaryMember">DictionaryMember</a></emu-nt> production that are
         [=applicable to types=].
 
         <div class="example" id="example-916df766">
@@ -7630,7 +7654,7 @@ In effect, where <var ignore>x</var> is a Number value,
             then [=JavaScript/throw=] a <l spec=ecmascript>{{TypeError}}</l>.
         1.  Return |x|.
     1.  If |x| is not <emu-val>NaN</emu-val> and the conversion is to an IDL type
-        [=extended attribute associated with|associated with=] the [{{Clamp}}] extended attribute,
+        [=extended attribute associated with|associated with=] the [{{Clamp}}] [=extended attribute=],
         then:
         1.  Set |x| to <a abstract-op>min</a>(<a abstract-op>max</a>(|x|, |lowerBound|), |upperBound|).
         1.  Round |x| to the nearest integer, choosing the even integer if it lies halfway between two,
@@ -8321,9 +8345,9 @@ a [=struct=] with the following [=struct/items=]:
 
     1.  If |V| [=is not an Object=], then
         [=JavaScript/throw=] a <l spec=ecmascript>{{TypeError}}</l>.
-    1.  Let |method| be [=?=] <a abstract-op>GetMethod</a>(obj, {{%Symbol.asyncIterator%}}).
+    1.  Let |method| be [=?=] <a abstract-op>GetMethod</a>(|V|, {{%Symbol.asyncIterator%}}).
     1.  If |method| is <emu-val>undefined</emu-val>:
-        1.  Set |syncMethod| to [=?=] <a abstract-op>GetMethod</a>(obj, {{%Symbol.iterator%}}).
+        1.  Let |syncMethod| be [=?=] <a abstract-op>GetMethod</a>(|V|, {{%Symbol.iterator%}}).
         1.  If |syncMethod| is undefined, [=JavaScript/throw=] a <l spec=ecmascript>{{TypeError}}</l>.
         1.  Return an IDL [=async sequence=] value with [=JS async sequence/object=] set to |V|,
             [=JS async sequence/method=] set to |syncMethod|, and [=JS async sequence/type=] set to
@@ -8642,10 +8666,9 @@ IDL [=promise type=] values are represented by JavaScript [=PromiseCapability=] 
 
 <div algorithm>
 
-    To <dfn export>resolve</dfn> a <code><a interface>Promise</a>&lt;|T|&gt;</code> |p| with |x| (a
-    value of type |T|), perform the following steps:
+    To <dfn export>resolve</dfn> a <code><a interface>Promise</a>&lt;|T|&gt;</code> |p|, optionally
+    with a value of type |T| |x| (default {{undefined}}):
 
-    1.  If |x| is not given, then let it be the {{undefined}} value.
     1.  Let |value| be the result of [=converted to a JavaScript value|converting=] |x| to a
         JavaScript value.
     1.  Perform [=!=] [$Call$](|p|.\[[Resolve]], <emu-val>undefined</emu-val>, « |value| »).
@@ -8675,7 +8698,7 @@ IDL [=promise type=] values are represented by JavaScript [=PromiseCapability=] 
             the result of performing them, given |value| if |T| is not {{undefined}}. Otherwise, let
             |result| be |value|.
         1.  Return |result|, [=converted to a JavaScript value=].
-    1.  Let |onFulfilled| be [$CreateBuiltinFunction$](|onFulfilledSteps|, 1, "", « »):
+    1.  Let |onFulfilled| be [$CreateBuiltinFunction$](|onFulfilledSteps|, 1, "", « »).
     1.  Let |onRejectedSteps| be the following steps given argument |R|:
         1.  Let |reason| be the result of [=converted to an IDL value|converting=]
             |R| to an IDL value of type {{any}}.
@@ -8683,7 +8706,7 @@ IDL [=promise type=] values are represented by JavaScript [=PromiseCapability=] 
             the result of performing them, given |reason|. Otherwise, let |result| be
             [=a promise rejected with=] |reason|.
         1.  Return |result|, [=converted to a JavaScript value=].
-    1.  Let |onRejected| be [$CreateBuiltinFunction$](|onRejectedSteps|, 1, "", « »):
+    1.  Let |onRejected| be [$CreateBuiltinFunction$](|onRejectedSteps|, 1, "", « »).
     1.  Let |constructor| be |promise|.\[[Promise]].\[[Realm]].\[[Intrinsics]].\[[{{%Promise%}}]].
     1.  Let |newCapability| be [=?=] [$NewPromiseCapability$](|constructor|).
 
@@ -8729,13 +8752,13 @@ IDL [=promise type=] values are represented by JavaScript [=PromiseCapability=] 
     |successSteps| that take a [=list=] of |T| values and failure steps |failureSteps| that take a
     rejection reason {{any}} value, perform the following steps:
 
-    1.  Let |fullfilledCount| be 0.
+    1.  Let |fulfilledCount| be 0.
     1.  Let |rejected| be false.
     1.  Let |rejectionHandlerSteps| be the following steps given |arg|:
         1.  If |rejected| is true, abort these steps.
         1.  Set |rejected| to true.
         1.  Perform |failureSteps| given |arg|.
-    1.  Let |rejectionHandler| be [$CreateBuiltinFunction$](|rejectionHandlerSteps|, 1, "", « »):
+    1.  Let |rejectionHandler| be [$CreateBuiltinFunction$](|rejectionHandlerSteps|, 1, "", « »).
     1.  Let |total| be |promises|'s [=list/size=].
     1.  If |total| is 0, then:
         1.  [=Queue a microtask=] to perform |successSteps| given « ».
@@ -8744,11 +8767,11 @@ IDL [=promise type=] values are represented by JavaScript [=PromiseCapability=] 
     1.  Let |result| be a [=list=] containing |total| null values.
     1.  [=list/For each=] |promise| of |promises|:
         1.  Let |promiseIndex| be |index|.
-        1.  Let |fulfillmentHandler| be the following steps given |arg|:
+        1.  Let |fulfillmentHandlerSteps| be the following steps given |arg|:
             1.  Set |result|[|promiseIndex|] to |arg|.
-            1.  Set |fullfilledCount| to |fullfilledCount| + 1.
-            1.  If |fullfilledCount| equals |total|, then perform |successSteps| given |result|.
-        1.  Let |fulfillmentHandler| be [$CreateBuiltinFunction$](|fulfillmentHandler|, 1, "", « »):
+            1.  Set |fulfilledCount| to |fulfilledCount| + 1.
+            1.  If |fulfilledCount| equals |total|, then perform |successSteps| given |result|.
+        1.  Let |fulfillmentHandler| be [$CreateBuiltinFunction$](|fulfillmentHandlerSteps|, 1, "", « »).
         1.  Perform [$PerformPromiseThen$](|promise|, |fulfillmentHandler|, |rejectionHandler|).
         1.  Set |index| to |index| + 1.
 </div>
@@ -9050,7 +9073,7 @@ that correspond to the union's [=member types=].
                 1.  Let |asyncMethod| be [=?=] <a abstract-op>GetMethod</a>(|V|, {{%Symbol.asyncIterator%}}).
                 1.  If |asyncMethod| is not <emu-val>undefined</emu-val>,
                     return an IDL [=async sequence=] value with [=JS async sequence/object=]
-                    set to |V|, [=JS async sequence/method=] set to |syncMethod|, and
+                    set to |V|, [=JS async sequence/method=] set to |asyncMethod|, and
                     [=JS async sequence/type=] set to "<code>async</code>".
                 1.  Let |syncMethod| be [=?=] <a abstract-op>GetMethod</a>(|V|, {{%Symbol.iterator%}}).
                 1.  If |syncMethod| is not <emu-val>undefined</emu-val>,
@@ -9472,7 +9495,7 @@ a reference to the same object that the IDL value represents.
 
     1.  Let |jsArrayBuffer| be the result of [=converted to a JavaScript value|converting=]
         |bufferSource| to a JavaScript value.
-    1.  If |jsArrayBuffer| has a \[[ViewedArrayBuffer]] internal slot, then set |jsArrayBuffer| to
+    1.  If |jsArrayBuffer| has a \[[ViewedArrayBuffer]] [=/internal slot=], then set |jsArrayBuffer| to
         |jsArrayBuffer|.\[[ViewedArrayBuffer]].
     1.  Return [$IsDetachedBuffer$](|jsArrayBuffer|).
 </div>
@@ -9483,7 +9506,7 @@ a reference to the same object that the IDL value represents.
 
     1.  Let |jsArrayBuffer| be the result of [=converted to a JavaScript value|converting=]
         |bufferSource| to a JavaScript value.
-    1.  If |jsArrayBuffer| has a \[[ViewedArrayBuffer]] internal slot, then set |jsArrayBuffer| to
+    1.  If |jsArrayBuffer| has a \[[ViewedArrayBuffer]] [=/internal slot=], then set |jsArrayBuffer| to
         |jsArrayBuffer|.\[[ViewedArrayBuffer]].
     1.  If [$IsSharedArrayBuffer$](|jsArrayBuffer|) is true, then return false.
     1.  If [$IsDetachedBuffer$](|jsArrayBuffer|) is true, then return false.
@@ -9603,23 +9626,25 @@ whose presence affects the JavaScript binding.
 
 <h4 id="AllowResizable" extended-attribute lt="AllowResizable">[AllowResizable]</h4>
 
-If the [{{AllowResizable}}] [=extended attribute=] appears on a [=buffer type=], it creates a new
-IDL type that allows for the respective corresponding JavaScript <l spec=ecmascript>{{ArrayBuffer}}</l>
-or <l spec=ecmascript>{{SharedArrayBuffer}}</l> object to be resizable.
+If the [{{AllowResizable}}] [=extended attribute=] appears on a [=potentially nullable=]
+[=buffer type=], it creates a new IDL type that allows for the respective corresponding JavaScript
+<l spec=ecmascript>{{ArrayBuffer}}</l> or <l spec=ecmascript>{{SharedArrayBuffer}}</l> object to be
+resizable.
 
-If the [{{AllowResizable}}] [=extended attribute=] appears on one of the [=buffer view types=] and
-the [{{AllowShared}}] [=extended attribute=] does not, it creates a new IDL type that allows the
-buffer view type to be backed by a JavaScript <l spec=ecmascript>{{ArrayBuffer}}</l> that is
-resizable, instead of only by a fixed-length <l spec=ecmascript>{{ArrayBuffer}}</l>.
+If the [{{AllowResizable}}] [=extended attribute=] appears on a [=potentially nullable=]
+[=buffer view type=] and the [{{AllowShared}}] [=extended attribute=] does not, it creates a new
+IDL type that allows the buffer view type to be backed by a JavaScript
+<l spec=ecmascript>{{ArrayBuffer}}</l> that is resizable, instead of only by a fixed-length
+<l spec=ecmascript>{{ArrayBuffer}}</l>.
 
 If the [{{AllowResizable}}] [=extended attribute=] and the [{{AllowShared}}] [=extended attribute=]
-both appear on one of the [=buffer view types=], it creates a new IDL type that allows the buffer
-view type to be additionally backed by a JavaScript <l spec=ecmascript>{{SharedArrayBuffer}}</l>
-that is growable.
+both appear on a [=potentially nullable=] [=buffer view type=], it creates a new IDL type that
+allows the buffer view type to be additionally backed by a JavaScript
+<l spec=ecmascript>{{SharedArrayBuffer}}</l> that is growable.
 
 The [{{AllowResizable}}] extended attribute must [=takes no arguments|take no arguments=].
 
-A type that is not a [=buffer source type=] must not be
+A type that is not a [=potentially nullable=] [=buffer source type=] must not be
 [=extended attributes associated with|associated with=] the [{{AllowResizable}}] extended attribute.
 
 See the rules for converting JavaScript values to IDL [=buffer source types=] in
@@ -9630,13 +9655,13 @@ See the <a href="#example-allowresizable-allowshared">example</a> in [[#AllowSha
 
 <h4 id="AllowShared" extended-attribute lt="AllowShared">[AllowShared]</h4>
 
-If the [{{AllowShared}}] [=extended attribute=] appears on one of the [=buffer view types=], it
-creates a new IDL type that allows the object to be backed by an {{SharedArrayBuffer}} instead of
-only by an {{ArrayBuffer}}.
+If the [{{AllowShared}}] [=extended attribute=] appears on a [=potentially nullable=]
+[=buffer view type=], it creates a new IDL type that allows the object to be backed by a
+{{SharedArrayBuffer}} instead of only by an {{ArrayBuffer}}.
 
 The [{{AllowShared}}] extended attribute must [=takes no arguments|take no arguments=].
 
-A type that is not a [=buffer view type=] must not be
+A type that is not a [=potentially nullable=] [=buffer view type=] must not be
 [=extended attributes associated with|associated with=] the [{{AllowShared}}] extended attribute.
 
 See the rules for converting JavaScript values to IDL [=buffer view types=] in
@@ -9684,8 +9709,8 @@ See the rules for converting JavaScript values to IDL [=buffer view types=] in
 
 <h4 id="Clamp" extended-attribute lt="Clamp">[Clamp]</h4>
 
-If the [{{Clamp}}] [=extended attribute=] appears on one of the [=integer types=], it creates a new
-IDL type such that that when a JavaScript Number is converted to the IDL type,
+If the [{{Clamp}}] [=extended attribute=] appears on a [=potentially nullable=] [=integer type=],
+it creates a new IDL type such that when a JavaScript Number is converted to the IDL type,
 out-of-range values will be clamped to the range of valid values, rather than using the operators
 that use a modulo operation (<a abstract-op>ToInt32</a>, <a abstract-op>ToUint32</a>, etc.).
 
@@ -9695,8 +9720,9 @@ extended attribute must
 
 A type annotated with the [{{Clamp}}] extended attribute must not appear in a [=read only=]
 attribute. A type must not be [=extended attributes associated with|associated with=] both the
-[{{Clamp}}] and [{{EnforceRange}}] extended attributes. A type that is not an [=integer type=] must
-not be [=extended attributes associated with|associated with=] the [{{Clamp}}] extended attribute.
+[{{Clamp}}] and [{{EnforceRange}}] extended attributes. A type that is not a
+[=potentially nullable=] [=integer type=] must not be
+[=extended attributes associated with|associated with=] the [{{Clamp}}] extended attribute.
 
 See the rules for converting JavaScript values to the various IDL integer
 types in [[#js-integer-types]]
@@ -9896,10 +9922,11 @@ that [=has default method steps=] defined.
 
 <h4 id="EnforceRange" extended-attribute lt="EnforceRange">[EnforceRange]</h4>
 
-If the [{{EnforceRange}}] [=extended attribute=] appears on one of the [=integer types=], it creates
-a new IDL type such that that when a JavaScript Number is converted to the IDL
-type, out-of-range values will cause an exception to be thrown, rather than being converted to a
-valid value using using the operators that use a modulo operation (<a abstract-op>ToInt32</a>, <a abstract-op>ToUint32</a>, etc.).
+If the [{{EnforceRange}}] [=extended attribute=] appears on a [=potentially nullable=]
+[=integer type=], it creates a new IDL type such that when a JavaScript Number is converted to
+the IDL type, out-of-range values will cause an exception to be thrown, rather than being converted
+to a valid value using the operators that use a modulo operation
+(<a abstract-op>ToInt32</a>, <a abstract-op>ToUint32</a>, etc.).
 The Number will be rounded toward zero before being checked against its range.
 
 The [{{EnforceRange}}]
@@ -9908,9 +9935,9 @@ extended attribute must
 
 A type annotated with the [{{EnforceRange}}] extended attribute must not appear in a
 [=read only=] attribute. A type must not be [=extended attributes associated with|associated with=]
-both the [{{Clamp}}] and [{{EnforceRange}}] extended attributes. A type that is not an
-[=integer type=] must not be [=extended attributes associated with|associated with=] the
-[{{EnforceRange}}] extended attribute.
+both the [{{Clamp}}] and [{{EnforceRange}}] extended attributes. A type that is not a
+[=potentially nullable=] [=integer type=] must not be
+[=extended attributes associated with|associated with=] the [{{EnforceRange}}] extended attribute.
 
 See the rules for converting JavaScript values to the various IDL integer
 types in [[#js-type-mapping]]
@@ -11127,15 +11154,17 @@ for the specific requirements that the use of
 <h4 id="LegacyNullToEmptyString" extended-attribute lt="LegacyNullToEmptyString" oldids="TreatNullAs">[LegacyNullToEmptyString]</h4>
 
 If the [{{LegacyNullToEmptyString}}] [=extended attribute=] appears on the {{DOMString}} or {{USVString}} type,
-it creates a new IDL type such that that when a JavaScript <emu-val>null</emu-val> is converted to the IDL type,
+it creates a new IDL type such that when a JavaScript <emu-val>null</emu-val> is converted to the IDL type,
 it will be handled differently from its default handling. Instead of being stringified to
 "<code>null</code>", which is the default, it will be converted to the empty string.
 
 The [{{LegacyNullToEmptyString}}] extended attribute must not be
 [=extended attribute associated with|associated with=] a type that is not {{DOMString}} or {{USVString}}.
 
-Note: This means that even <code class="idl">DOMString?</code> must not use [{{LegacyNullToEmptyString}}], since
-<emu-val>null</emu-val> is a valid value of that type.
+Note: Unlike the other [=extended attributes=] that are [=applicable to types=],
+[{{LegacyNullToEmptyString}}] cannot be used on a [=nullable type=] such as
+<code class="idl">DOMString?</code>, since <emu-val>null</emu-val> is already a valid value of that
+type.
 
 See [[#js-DOMString]] for the specific requirements that the use of [{{LegacyNullToEmptyString}}] entails.
 
@@ -11529,7 +11558,7 @@ are to be implemented.
 
         m.constructor === DOMMatrix;       // Evaluates to true.
         m.constructor === WebKitCSSMatrix; // Evaluates to true.
-        {}.toString.call(m);               // Evaluates to '[object DOMMatrix]'.
+        ({}).toString.call(m);             // Evaluates to '[object DOMMatrix]'.
     </pre>
 </div>
 
@@ -12002,6 +12031,14 @@ default interfaces do not have such steps.
     1.  Let |constructorProto| be |realm|.\[[Intrinsics]].\[[{{%Function.prototype%}}]].
     1.  If |I| inherits from some other interface |P|,
         then set |constructorProto| to the [=interface object=] of |P| in |realm|.
+    1.  Let |length| be 0.
+    1.  If |I| was declared with a [=constructor operation=], then
+        1.  [=Compute the effective overload set=] for constructors with [=identifier=] |id| on
+            [=interface=] |I| and with argument count 0, and let |S| be the result.
+        1.  Set |length| to the length of the
+            shortest type list of the entries in |S|.
+    1.  Let |F| be <a abstract-op>CreateBuiltinFunction</a>(|steps|, |length|, |id|, « \[[Unforgeables]] »,
+        |realm|, |constructorProto|).
     1.  Let |unforgeables| be [$OrdinaryObjectCreate$](<emu-val>null</emu-val>).
     1.  [=Define the unforgeable regular operations=] of |I| on |unforgeables|, given |realm|.
     1.  [=Define the unforgeable regular attributes=] of |I| on |unforgeables|, given |realm|.
@@ -12011,14 +12048,6 @@ default interfaces do not have such steps.
         of an interface with an unforgeable member use the same JavaScript function objects for
         [=attribute getters=], [=attribute setters=] and [=creating an operation
         function|operation functions=].
-    1.  Let |length| be 0.
-    1.  If |I| was declared with a [=constructor operation=], then
-        1.  [=Compute the effective overload set=] for constructors with [=identifier=] |id| on
-            [=interface=] |I| and with argument count 0, and let |S| be the result.
-        1.  Set |length| to the length of the
-            shortest argument list of the entries in |S|.
-    1.  Let |F| be <a abstract-op>CreateBuiltinFunction</a>(|steps|, |length|, |id|, « \[[Unforgeables]] »,
-        |realm|, |constructorProto|).
     1.  Let |proto| be the result of [=create an interface prototype object|creating an interface
         prototype object=] of [=interface=] |I| in |realm|.
     1.  Perform [=!=] <a abstract-op>DefinePropertyOrThrow</a>(|F|, "<code>prototype</code>",
@@ -12066,7 +12095,7 @@ implement the interface on which the
         1.  Return |O|.
     1.  [=Compute the effective overload set=] for legacy factory functions with [=identifier=] |id|
         on [=interface=] |I| and with argument count 0, and let |S| be the result.
-    1.  Let |length| be the length of the shortest argument list of the entries in |S|.
+    1.  Let |length| be the length of the shortest type list of the entries in |S|.
     1.  Let |F| be <a abstract-op>CreateBuiltinFunction</a>(|steps|, |length|, |id|, « », |realm|).
     1.  Let |proto| be the [=interface prototype object=] of [=interface=] |I| in |realm|.
     1.  Perform [=!=] <a abstract-op>DefinePropertyOrThrow</a>(|F|, "<code>prototype</code>",
@@ -12456,13 +12485,13 @@ in which case they are exposed on every object that [=implements=] the interface
             1.  Let |validThis| be true if |jsValue| [=implements=] |target|, or false otherwise.
             1.  If |validThis| is false and |attribute| was not specified with the [{{LegacyLenientThis}}]
                 [=extended attribute=], then [=JavaScript/throw=] a <l spec=ecmascript>{{TypeError}}</l>.
-            1.  If |attribute| is declared with the [{{Replaceable}}] extended attribute, then:
+            1.  If |attribute| is declared with the [{{Replaceable}}] [=extended attribute=], then:
                 1.  Perform [=?=] <a abstract-op>CreateDataPropertyOrThrow</a>(|jsValue|, |id|, |V|).
                 1.  Return <emu-val>undefined</emu-val>.
             1.  If |validThis| is false, then return <emu-val>undefined</emu-val>.
-            1.  If |attribute| is declared with a [{{LegacyLenientSetter}}] extended attribute, then
+            1.  If |attribute| is declared with a [{{LegacyLenientSetter}}] [=extended attribute=], then
                 return <emu-val>undefined</emu-val>.
-            1.  If |attribute| is declared with a [{{PutForwards}}] extended attribute, then:
+            1.  If |attribute| is declared with a [{{PutForwards}}] [=extended attribute=], then:
                 1.  Let |Q| be [=?=] <a abstract-op>Get</a>(|jsValue|, |id|).
                 1.  If |Q| [=is not an Object=], then [=JavaScript/throw=] a
                     <l spec=ecmascript>{{TypeError}}</l>.
@@ -12504,7 +12533,7 @@ in which case they are exposed on every object that [=implements=] the interface
         1.  Perform the [=setter steps=] of |attribute|,
             with |idlObject| as [=this=] and |idlValue| as [=the given value=].
         1.  Return <emu-val>undefined</emu-val>
-    1.  Let |name| be the string "<code>set </code>" prepended to |id|.
+    1.  Let |name| be the string "<code>set </code>" prepended to |attribute|'s [=identifier=].
     1.  Let |F| be <a abstract-op>CreateBuiltinFunction</a>(|steps|, 1, |name|, « », |realm|).
     1. Return |F|.
 </div>
@@ -12622,7 +12651,7 @@ in which case they are exposed on every object that [=implements=] the interface
     1.  [=Compute the effective overload set=]  for [=regular operations=] (if |op| is a regular
         operation) or for [=static operations=] (if |op| is a static operation) with [=identifier=]
         |id| on |target| and with argument count 0, and let |S| be the result.
-    1.  Let |length| be the length of the shortest argument list in the entries in |S|.
+    1.  Let |length| be the length of the shortest type list of the entries in |S|.
     1.  Let |F| be <a abstract-op>CreateBuiltinFunction</a>(|steps|, |length|, |id|, « », |realm|).
     1.  Return |F|.
 </div>
@@ -12691,10 +12720,11 @@ A [=regular operation=] that does not [=have default method steps=] must not be 
     1.  If a <code>toJSON</code> operation with a [{{Default}}] [=extended attribute=] is declared
         on |I|, then [=list/for each=] [=exposed=] [=regular attribute=] |attr| that is an
         [=interface member=] of |I|, in order:
+        1.  If |attr|'s type is not a [=JSON type=], then [=iteration/continue=].
         1.  Let |id| be the [=identifier=] of |attr|.
         1.  Let |value| be the result of running the [=getter steps=] of |attr| with |object| as
             [=this=].
-        1.  If |value| is a [=JSON type=], then [=map/set=] |map|[|id|] to |value|.
+        1.  [=map/Set=] |map|[|id|] to |value|.
 
 </div>
 
@@ -13019,7 +13049,7 @@ and the string "<code> Iterator</code>".
     To <dfn>define the asynchronous iteration methods</dfn> of [=interface=] |definition| on
     |target|, given [=realm=] |realm|, run the following steps:
 
-    1.  If |definition| does not have an an [=asynchronously iterable declaration=] (of either
+    1.  If |definition| does not have an [=asynchronously iterable declaration=] (of either
         sort), then return.
     1.  Assert: |definition| does not have an [=indexed property getter=] or an
         [=iterable declaration=].
@@ -13834,7 +13864,7 @@ and must return {{undefined}}.
 
 <div algorithm>
     A JavaScript value |value| <dfn>is a platform object</dfn> if |value| [=is an Object=] and
-    if |value| has a \[[PrimaryInterface]] internal slot.
+    if |value| has a \[[PrimaryInterface]] [=/internal slot=].
 </div>
 
 <div algorithm>
@@ -13978,7 +14008,7 @@ the realm given as an argument.
 
 <div algorithm>
   The <dfn id="dfn-primary-interface" export>primary interface</dfn> of a [=platform object=] is
-  the value of the object's \[[PrimaryInterface]] internal slot, which is the most-derived
+  the value of the object's \[[PrimaryInterface]] [=/internal slot=], which is the most-derived
   [=interface=] that it [=implements=].
 </div>
 
@@ -14663,13 +14693,12 @@ the special value “missing”, which represents a missing optional argument.
 
     To <dfn id="call-a-user-objects-operation" export>call a user object's operation</dfn>,
     given a [=callback interface type=] value |value|,
-    operation name |opName|, [=Web IDL arguments list=] |args|, and optional
-    <dfn id="dfn-callback-this-value" export>callback this value</dfn> |thisArg|,
-    perform the following steps.
+    operation name |opName|, [=Web IDL arguments list=] |args|, and an optional
+    <dfn id="dfn-callback-this-value" export>callback this value</dfn> |thisArg| (default
+    <emu-val>undefined</emu-val>), perform the following steps.
     These steps will either return an IDL value or throw an exception.
 
     1.  Let |completion| be an uninitialized variable.
-    1.  If |thisArg| was not given, let |thisArg| be <emu-val>undefined</emu-val>.
     1.  Let |O| be the JavaScript object corresponding to |value|.
     1.  Let |realm| be |O|'s [=associated realm=].
     1.  Let |relevant settings| be |realm|'s [=realm/settings object=].
@@ -14758,8 +14787,8 @@ described in the previous section).
     To <dfn id="invoke-a-callback-function" export>invoke</dfn> a
     [=callback function type=] value |callable| with a [=Web IDL arguments list=] |args|,
     exception behavior |exceptionBehavior| (either "<code>report</code>" or "<code>rethrow</code>"),
-    and an optional [=callback this value|callback this value=] |thisArg|,
-    perform the following steps.
+    and an optional [=callback this value|callback this value=] |thisArg| (default
+    <emu-val>undefined</emu-val>), perform the following steps.
     These steps will either return an IDL value or throw an exception.
 
     The |exceptionBehavior| argument must be supplied if, and only if, |callable|'s
@@ -14773,7 +14802,6 @@ described in the previous section).
     </div>
 
     1.  Let |completion| be an uninitialized variable.
-    1.  If |thisArg| was not given, let |thisArg| be <emu-val>undefined</emu-val>.
     1.  Let |F| be the JavaScript object corresponding to |callable|.
     1.  If <a abstract-op>IsCallable</a>(|F|) is <emu-val>false</emu-val>:
         1.  Note: This is only possible when the [=callback function=] came from an attribute
@@ -14915,7 +14943,7 @@ A {{DOMException}} is represented by a
     To [=exception/create=] a [=simple exception=] of type |T|:
 
     1.  Let |message| be an [=implementation-defined=] message appropriate for the exceptional
-        situation. The calling specification may contain information to to help implementations
+        situation. The calling specification may contain information to help implementations
         construct this message.
 
         Implementations need to be cautious not to leak sensitive or secured information when
@@ -14939,7 +14967,7 @@ A {{DOMException}} is represented by a
     1.  Set |ex|'s [=DOMException/name=] to |name|.
 
     1.  Set |ex|'s [=DOMException/message=] to an [=implementation-defined=] message appropriate for
-        the exceptional situation. The calling specification may contain information to to help
+        the exceptional situation. The calling specification may contain information to help
         implementations construct this message.
 
         Implementations need to be cautious not to leak sensitive or secured information when
@@ -14959,7 +14987,7 @@ A {{DOMException}} is represented by a
     1.  Set |ex|'s [=DOMException/name=] to |type|.
 
     1.  Set |ex|'s [=DOMException/message=] to an [=implementation-defined=] message appropriate for
-        the exceptional situation. The calling specification may contain information to to help
+        the exceptional situation. The calling specification may contain information to help
         implementations construct this message.
 
         Implementations need to be cautious not to leak sensitive or secured information when
@@ -14989,7 +15017,7 @@ A {{DOMException}} is represented by a
     <pre highlight="webidl">
         [Exposed=Window]
         interface MathUtils {
-          // If x is negative, throws a "<a href="#notsupportederror">NotSupportedError</a>" <a href="dfn-DOMException">DOMException</a>.
+          // If x is negative, throws a "<a href="#notsupportederror">NotSupportedError</a>" <a href="#dfn-DOMException">DOMException</a>.
           double computeSquareRoot(double x);
         };
     </pre>
@@ -15113,7 +15141,7 @@ objects that provide a view on to an {{ArrayBuffer}} or
 
 <h3 id="BufferSource" typedef oldids="common-BufferSource">BufferSource</h3>
 
-<pre class="idl">typedef (ArrayBufferView or ArrayBuffer) BufferSource;</pre>
+<pre class="idl">typedef (ArrayBuffer or ArrayBufferView) BufferSource;</pre>
 
 The {{BufferSource}} typedef is used to represent objects
 that are either themselves an {{ArrayBuffer}} or which
@@ -15397,6 +15425,7 @@ Jason Orendorff,
 Olli Pettay,
 Simon Pieters,
 Andrei Popescu,
+Vasily Ragozin,
 François Remy,
 Tim Renouf,
 Jeremy Roman,
