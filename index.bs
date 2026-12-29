@@ -15018,9 +15018,7 @@ the exact steps to take if <dfn>an exception was thrown</dfn>, or by explicitly 
 
 <div class="example" id="example-17059fd2">
 
-    The following [=IDL fragment=]
-    defines two [=interfaces=]
-    and an [=exception=].
+    The following [=IDL fragment=] defines two [=interfaces=].
     The <code>valueOf</code> attribute on <code class="idl">ExceptionThrower</code>
     is defined to throw an exception whenever an attempt is made
     to get its value.
@@ -15048,18 +15046,16 @@ the exact steps to take if <dfn>an exception was thrown</dfn>, or by explicitly 
         try {
           d.type = { toString: function() { throw "abc"; } };
         } catch (e) {
-          // The string "abc" is caught here, since as part of the conversion
-          // from the native object to a string, the anonymous function
-          // was invoked, and none of the [[DefaultValue]], ToPrimitive or
-          // ToString algorithms are defined to catch the exception.
+          // The string "abc" thrown by toString() propagates through the
+          // conversion to DOMString.
         }
 
         try {
           d.type = { toString: { } };
         } catch (e) {
-          // An exception is caught here, since an attempt is made to invoke
-          // [[Call]] on the native object that is the value of toString
-          // property.
+          // OrdinaryToPrimitive skips the non-callable toString property.
+          // The inherited valueOf() returns an object, so conversion fails
+          // with a TypeError.
         }
 
         try {
@@ -15069,11 +15065,10 @@ the exact steps to take if <dfn>an exception was thrown</dfn>, or by explicitly 
           // the JavaScript ToString abstract operation on a Symbol value.
         }
 
+        et.toString = undefined;
         d.type = et;
-        // An uncaught "NotSupportedError" DOMException is thrown here, since the
-        // [[DefaultValue]] algorithm attempts to get the value of the
-        // "valueOf" property on the ExceptionThrower object.  The exception
-        // propagates out of this block of code.
+        // OrdinaryToPrimitive skips toString and gets the valueOf property.
+        // Its getter throws an uncaught "NotSupportedError" DOMException.
     </pre>
 </div>
 
